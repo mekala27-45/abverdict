@@ -1,0 +1,1 @@
+{"control":{"mean":2.4,"n":8000,"variance":1.44},"kind":"continuous","mde_relative":0.02,"name":"search ranking tweak","treatment":{"mean":2.47,"n":8100,"variance":1.5}}
