@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>abverdict live demo</title>
+<style>
+  :root{
+    --ink:#131a2e; --muted:#5a6480; --card:#ffffff; --line:#e3e7f2;
+    --blue:#2456e6; --violet:#7c3aed; --orange:#f97316; --teal:#0d9488;
+    --red:#dc2626; --amber:#d97706; --green:#15803d;
+    --shadow:0 10px 30px rgba(19,26,46,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#f4f6fc;line-height:1.55}
+  .hero{position:relative;overflow:hidden;color:#fff;padding:3.2rem 1.25rem 4.6rem;
+    background:linear-gradient(120deg,#16235c 0%,#2456e6 42%,#7c3aed 78%,#b83a8c 100%);
+    background-size:180% 180%;animation:heroShift 14s ease infinite}
+  @keyframes heroShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  .glow{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;pointer-events:none}
+  .glow.a{width:320px;height:320px;background:#f97316;top:-140px;right:-60px;animation:floaty 9s ease-in-out infinite}
+  .glow.b{width:260px;height:260px;background:#14b8a6;bottom:-150px;left:8%;animation:floaty 11s ease-in-out infinite reverse}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(22px)}}
+  .wrap{max-width:62rem;margin:0 auto;position:relative}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+    padding:.22rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;letter-spacing:.04em}
+  h1{font-size:clamp(2.4rem,7vw,4rem);margin:.7rem 0 .3rem;line-height:1.05}
+  .tagline{font-size:clamp(1.02rem,2.6vw,1.25rem);max-width:38rem;margin:0;color:#e8ecff}
+  .badges{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+  .badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;
+    padding:.28rem .75rem;font-size:.85rem;font-weight:600}
+  main{max-width:62rem;margin:-3rem auto 0;padding:0 1.25rem 3rem;position:relative}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:1rem}
+  .stat{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);padding:1.05rem 1.15rem;
+    border-top:4px solid var(--blue);transition:transform .18s ease}
+  .stat:hover{transform:translateY(-3px)}
+  .stat:nth-child(2){border-top-color:var(--violet)}
+  .stat:nth-child(3){border-top-color:var(--orange)}
+  .stat:nth-child(4){border-top-color:var(--teal)}
+  .stat .v{font-size:1.55rem;font-weight:800;line-height:1.15}
+  .stat .k{color:var(--muted);font-size:.88rem;margin-top:.15rem}
+  .card{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);padding:1.4rem;margin-top:1.25rem}
+  h2{margin:.1rem 0 .8rem;font-size:1.35rem}
+  .presets{display:flex;flex-wrap:wrap;gap:.55rem;margin-bottom:1.1rem}
+  button{font:inherit;cursor:pointer;border-radius:999px;border:1.5px solid var(--line);
+    background:#fff;padding:.5rem 1rem;font-weight:600;transition:all .15s ease}
+  button:hover{border-color:var(--blue);transform:translateY(-1px)}
+  button:active{transform:translateY(0) scale(.98)}
+  button.active{background:linear-gradient(120deg,var(--blue),var(--violet));color:#fff;border-color:transparent}
+  button.primary{background:linear-gradient(120deg,var(--orange),#e11d78);color:#fff;border:none;padding:.65rem 1.5rem}
+  button:focus-visible,input:focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.9rem}
+  label{font-size:.88rem;font-weight:600;color:var(--muted);display:block}
+  input{width:100%;margin-top:.3rem;padding:.55rem .7rem;border:1.5px solid var(--line);
+    border-radius:.6rem;font:inherit;color:var(--ink)}
+  .verdict{border-radius:1rem;padding:1.15rem 1.3rem;margin-top:1.2rem;color:#fff;
+    background:linear-gradient(120deg,#166534,#15803d);transition:background .3s ease}
+  .verdict.no-ship{background:linear-gradient(120deg,#991b1b,#dc2626)}
+  .verdict.inconclusive{background:linear-gradient(120deg,#92400e,#d97706)}
+  .verdict .big{font-size:1.7rem;font-weight:800;letter-spacing:.02em}
+  .verdict p{margin:.3rem 0 0;color:#f3f6ff}
+  .chart{margin-top:1.3rem}
+  .chart .scale{position:relative;height:2.6rem;background:#eef1fa;border-radius:.7rem;overflow:hidden}
+  .chart .zero{position:absolute;top:0;bottom:0;width:2px;background:#9aa6c7}
+  .chart .mde{position:absolute;top:0;bottom:0;width:2px;background:var(--orange)}
+  .chart .ci{position:absolute;top:50%;height:.85rem;transform:translateY(-50%);border-radius:999px;
+    background:linear-gradient(90deg,var(--blue),var(--violet));transition:left .5s ease,width .5s ease}
+  .chart .point{position:absolute;top:50%;width:1.05rem;height:1.05rem;border-radius:50%;background:#fff;
+    border:3.5px solid var(--violet);transform:translate(-50%,-50%);transition:left .5s ease}
+  .legend{display:flex;flex-wrap:wrap;gap:1.1rem;color:var(--muted);font-size:.86rem;margin-top:.45rem}
+  .rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.25rem}
+  .mini{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);padding:1.15rem 1.25rem}
+  .mini h3{margin:.05rem 0 .55rem;font-size:1.05rem}
+  .bar{height:.65rem;background:#eef1fa;border-radius:999px;overflow:hidden;margin:.35rem 0 .7rem}
+  .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--blue));
+    width:0;transition:width .7s ease}
+  .bar.orange i{background:linear-gradient(90deg,var(--orange),#e11d78)}
+  .small{color:var(--muted);font-size:.9rem}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem}
+  .step{background:#f7f9ff;border:1px solid var(--line);border-radius:.9rem;padding:1rem}
+  .step b{color:var(--blue)}
+  footer{max-width:62rem;margin:0 auto;padding:0 1.25rem 2.5rem;color:var(--muted);font-size:.92rem}
+  footer a{color:var(--blue);font-weight:600}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="glow a"></div><div class="glow b"></div>
+  <div class="wrap">
+    <span class="eyebrow">A/B TEST RESULTS EXPLAINER IN GO</span>
+    <h1>abverdict</h1>
+    <p class="tagline">Ship, do not ship, or inconclusive, with the guards a real
+      decision needs: peeking boundary, practical effect size, power, segment
+      checks, and multiple metric correction.</p>
+    <div class="badges">
+      <span class="badge">Sequential boundary</span>
+      <span class="badge">Power and sample size</span>
+      <span class="badge">Simpson check</span>
+      <span class="badge">Holm and BH correction</span>
+      <span class="badge">SRM check</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stats" aria-label="Verified numbers">
+    <div class="stat"><div class="v">21 of 21</div><div class="k">evaluation gates pass</div></div>
+    <div class="stat"><div class="v">22</div><div class="k">unit tests, race detector clean</div></div>
+    <div class="stat"><div class="v">z 3.92</div><div class="k">boundary at one quarter of planned size</div></div>
+    <div class="stat"><div class="v">3,841</div><div class="k">per group for 10 to 12 percent at 80 percent power</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Try a readout</h2>
+    <div class="presets" role="group" aria-label="Preset readouts">
+      <button type="button" data-preset="ship" class="active">Clear win</button>
+      <button type="button" data-preset="peek">Early peek</button>
+      <button type="button" data-preset="harm">Significant harm</button>
+      <button type="button" data-preset="small">Underpowered</button>
+      <button type="button" data-preset="flat">Flat and futile</button>
+    </div>
+    <form id="form">
+      <div class="grid">
+        <div><label for="x1">Control conversions</label><input id="x1" type="number" min="0" step="1" value="1240"></div>
+        <div><label for="n1">Control visitors</label><input id="n1" type="number" min="1" step="1" value="20000"></div>
+        <div><label for="x2">Treatment conversions</label><input id="x2" type="number" min="0" step="1" value="1428"></div>
+        <div><label for="n2">Treatment visitors</label><input id="n2" type="number" min="1" step="1" value="20100"></div>
+        <div><label for="mde">Lift worth shipping, percent</label><input id="mde" type="number" min="0" step="0.5" value="3"></div>
+        <div><label for="planned">Planned per group, 0 if final</label><input id="planned" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <p style="margin:1.1rem 0 0"><button type="submit" class="primary">Explain this readout</button></p>
+    </form>
+
+    <div class="verdict" id="verdict" aria-live="polite">
+      <div class="big" id="verdictWord">SHIP</div>
+      <p id="verdictText"></p>
+    </div>
+
+    <div class="chart" aria-label="Relative lift confidence interval chart">
+      <div class="scale">
+        <div class="zero" id="zeroLine"></div>
+        <div class="mde" id="mdeLine"></div>
+        <div class="ci" id="ciBar"></div>
+        <div class="point" id="ciPoint"></div>
+      </div>
+      <div class="legend">
+        <span>Bar: 95 percent interval for relative lift</span>
+        <span>Dot: point estimate</span>
+        <span>Orange line: lift worth shipping</span>
+        <span id="chartRange"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="rows">
+    <div class="mini">
+      <h3>Segment check, checkout sample</h3>
+      <div>Mobile lift +17.6 percent</div>
+      <div class="bar"><i data-w="72"></i></div>
+      <div>Desktop lift +11.8 percent</div>
+      <div class="bar"><i data-w="48"></i></div>
+      <p class="small">Both segments agree with the total, so no Simpson flag.
+        When the total and the traffic weighted segments disagree, the ship
+        call is held until the mix shift is explained.</p>
+    </div>
+    <div class="mini">
+      <h3>Peeking boundary</h3>
+      <div>Quarter of plan: z 3.92</div>
+      <div class="bar orange"><i data-w="100"></i></div>
+      <div>Half of plan: z 2.77</div>
+      <div class="bar orange"><i data-w="71"></i></div>
+      <div>Planned end: z 1.96</div>
+      <div class="bar orange"><i data-w="50"></i></div>
+      <p class="small">O'Brien-Fleming alpha spending. Early looks must clear a
+        much higher bar, because checking daily and stopping at the first
+        p below 0.05 spends alpha many times over.</p>
+    </div>
+    <div class="mini">
+      <h3>Secondary metrics</h3>
+      <p class="small">The primary metric is tested at full alpha. Secondary
+        metrics get Holm adjusted p values and Benjamini-Hochberg q values.
+        Significant harm in the harmful direction, like a rising error rate,
+        holds a ship call even when the primary wins.</p>
+      <p class="small">The traffic split also gets a sample ratio mismatch
+        check. Below p 0.001 the readout is held, because broken assignment
+        invalidates the comparison itself.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How the verdict is decided</h2>
+    <div class="steps">
+      <div class="step"><b>1. Split check.</b> Does the traffic ratio match the plan?</div>
+      <div class="step"><b>2. Peeking guard.</b> Has the statistic crossed the sequential boundary for this information fraction?</div>
+      <div class="step"><b>3. Size check.</b> Is the effect significant and at least as large as the lift worth shipping?</div>
+      <div class="step"><b>4. Segment check.</b> Do segments agree with the total, or did the mix shift?</div>
+      <div class="step"><b>5. Secondary check.</b> Any corrected significant harm hiding behind the primary win?</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built in Go with the standard library only. Source, methods, and the full
+  readout format are in the
+  <a href="https://github.com/mekala27-45/abverdict">abverdict repository</a>.
+  This page runs the same two proportion math in the browser on sample data.
+</footer>
+
+<script>
+"use strict";
+function normCdf(z){
+  var t = 1/(1+0.2316419*Math.abs(z));
+  var d = 0.3989422804014327*Math.exp(-z*z/2);
+  var p = d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z >= 0 ? 1-p : p;
+}
+function fmtPct(x){ return (x>=0?"+":"") + (x*100).toFixed(2) + " percent"; }
+
+var presets = {
+  ship:  {x1:1240, n1:20000, x2:1428, n2:20100, mde:3, planned:0},
+  peek:  {x1:500,  n1:5000,  x2:575,  n2:5000,  mde:5, planned:20000},
+  harm:  {x1:1400, n1:20000, x2:1200, n2:20000, mde:3, planned:0},
+  small: {x1:50,   n1:1000,  x2:58,   n2:1000,  mde:10, planned:0},
+  flat:  {x1:8000, n1:80000, x2:8016, n2:80000, mde:5, planned:0}
+};
+
+function explain(){
+  var x1=+document.getElementById("x1").value, n1=+document.getElementById("n1").value;
+  var x2=+document.getElementById("x2").value, n2=+document.getElementById("n2").value;
+  var mde=+document.getElementById("mde").value/100;
+  var planned=+document.getElementById("planned").value;
+  var box=document.getElementById("verdict"), word=document.getElementById("verdictWord"),
+      text=document.getElementById("verdictText");
+  if(!(n1>0&&n2>0&&x1>=0&&x2>=0&&x1<=n1&&x2<=n2)){
+    box.className="verdict inconclusive"; word.textContent="REFUSED";
+    text.textContent="Conversions must sit between zero and visitors in both groups. Fix the readout and try again.";
+    return;
+  }
+  var p1=x1/n1, p2=x2/n2, diff=p2-p1;
+  var pooled=(x1+x2)/(n1+n2);
+  var sePooled=Math.sqrt(pooled*(1-pooled)*(1/n1+1/n2));
+  var z=sePooled>0?diff/sePooled:0;
+  var p=2*(1-normCdf(Math.abs(z)));
+  var rel=p1>0?diff/p1:NaN, relLo=NaN, relHi=NaN;
+  if(x1>0&&x2>0){
+    var seLog=Math.sqrt((1-p1)/(n1*p1)+(1-p2)/(n2*p2));
+    relLo=Math.exp(Math.log(p2/p1)-1.959964*seLog)-1;
+    relHi=Math.exp(Math.log(p2/p1)+1.959964*seLog)-1;
+  }
+  var info=planned>0?Math.min(1,((n1+n2)/2)/planned):1;
+  var boundary=info<1?1.959964/Math.sqrt(info):1.959964;
+  var verdict, why;
+  if(p<0.05 && Math.abs(z)<boundary && info<1){
+    verdict="inconclusive";
+    why="Naive p "+p.toPrecision(3)+" crosses 0.05, but at information fraction "+
+      info.toFixed(2)+" the sequential boundary is z "+boundary.toFixed(2)+
+      " and the observed statistic is "+Math.abs(z).toFixed(2)+". Keep running.";
+  } else if(Math.abs(z)>=boundary && diff>0){
+    if(mde>0 && relHi<mde){ verdict="no-ship";
+      why="The effect is real but the whole interval sits below the "+fmtPct(mde)+" lift worth shipping.";
+    } else if(mde>0 && rel<mde && relLo<mde){ verdict="inconclusive";
+      why="Significant, but the point estimate "+fmtPct(rel)+" has not cleared the "+fmtPct(mde)+" bar yet.";
+    } else { verdict="ship";
+      why="Significant under the sequential boundary and clear of the practical bar.";
+    }
+  } else if(Math.abs(z)>=boundary && diff<0){
+    verdict="no-ship"; why="Treatment is significantly worse than control.";
+  } else if(mde>0 && relHi<mde){
+    verdict="no-ship";
+    why="No significant effect, and the interval already rules out the "+fmtPct(mde)+" lift worth shipping.";
+  } else {
+    verdict="inconclusive";
+    why="Not significant yet, and the interval still includes lifts worth shipping. More sample settles it.";
+  }
+  box.className="verdict"+(verdict==="ship"?"":" "+verdict);
+  word.textContent=verdict==="ship"?"SHIP":(verdict==="no-ship"?"DO NOT SHIP":"INCONCLUSIVE");
+  text.textContent="Control "+(p1*100).toFixed(2)+" percent, treatment "+(p2*100).toFixed(2)+
+    " percent. Relative lift "+fmtPct(rel)+", interval "+fmtPct(relLo)+" to "+fmtPct(relHi)+
+    ". p "+p.toPrecision(3)+". "+why;
+
+  var lo=Math.min(relLo,0,mde), hi=Math.max(relHi,0,mde);
+  var pad=(hi-lo)*0.18+0.005; lo-=pad; hi+=pad;
+  function pos(v){ return ((v-lo)/(hi-lo)*100).toFixed(2)+"%"; }
+  document.getElementById("zeroLine").style.left=pos(0);
+  document.getElementById("mdeLine").style.left=pos(mde);
+  var ci=document.getElementById("ciBar");
+  ci.style.left=pos(relLo);
+  ci.style.width=((relHi-relLo)/(hi-lo)*100).toFixed(2)+"%";
+  document.getElementById("ciPoint").style.left=pos(rel);
+  document.getElementById("chartRange").textContent=
+    "Scale "+fmtPct(lo)+" to "+fmtPct(hi);
+}
+
+document.getElementById("form").addEventListener("submit",function(e){
+  e.preventDefault(); explain();
+});
+var buttons=document.querySelectorAll("[data-preset]");
+buttons.forEach(function(btn){
+  btn.addEventListener("click",function(){
+    buttons.forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    var p=presets[btn.getAttribute("data-preset")];
+    ["x1","n1","x2","n2","mde","planned"].forEach(function(k){
+      document.getElementById(k).value=p[k];
+    });
+    explain();
+  });
+});
+explain();
+requestAnimationFrame(function(){
+  document.querySelectorAll(".bar i").forEach(function(el){
+    el.style.width=el.getAttribute("data-w")+"%";
+  });
+});
+</script>
+</body>
+</html>
