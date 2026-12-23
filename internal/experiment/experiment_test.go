@@ -52,3 +52,17 @@ func TestContinuousValidation(t *testing.T) {
 		t.Fatal("zero variance in both groups must be refused")
 	}
 }
+
+func TestParseRequiresOneReadout(t *testing.T) {
+	const data = `{"name":"t","kind":"proportion",
+		"control":{"conversions":10,"visitors":100},
+		"treatment":{"conversions":12,"visitors":100}}`
+	if _, err := Parse([]byte(data + " \n\t")); err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{"\n" + data, " null", " garbage", " {"} {
+		if _, err := Parse([]byte(data + suffix)); err == nil {
+			t.Errorf("accepted trailing input %q", suffix)
+		}
+	}
+}

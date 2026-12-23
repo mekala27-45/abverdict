@@ -57,7 +57,7 @@ func NormInv(p float64) float64 {
 
 // TwoSidedP converts a z statistic to a two sided p value.
 func TwoSidedP(z float64) float64 {
-	return 2 * (1 - NormCDF(math.Abs(z)))
+	return math.Erfc(math.Abs(z) / math.Sqrt2)
 }
 
 // Wilson returns the Wilson score interval for a binomial proportion.
@@ -163,7 +163,9 @@ func Welch(mean1, var1 float64, n1 int64, mean2, var2 float64, n2 int64, alpha f
 	}
 	p := 1.0
 	if df > 0 {
-		p = 2 * (1 - TCDF(math.Abs(t), df))
+		// Evaluate the two-sided tail directly. Subtracting a CDF
+		// rounded to one can report zero at an early look.
+		p = regIncompleteBeta(df/(df+t*t), df/2, 0.5)
 	}
 	tc := TQuantile(1-alpha/2, df)
 	pooledSD := math.Sqrt(((float64(n1)-1)*var1 + (float64(n2)-1)*var2) / float64(n1+n2-2))
@@ -377,7 +379,7 @@ func OBFSpending(alpha, t float64) float64 {
 		return alpha
 	}
 	z := NormInv(1-alpha/2) / math.Sqrt(t)
-	return 2 * (1 - NormCDF(z))
+	return TwoSidedP(z)
 }
 
 // OBFBoundary is the z boundary at information fraction t under the same

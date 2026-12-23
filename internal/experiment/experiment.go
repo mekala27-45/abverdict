@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"sort"
@@ -220,6 +221,11 @@ func Parse(data []byte) (*Input, error) {
 	var in Input
 	if err := dec.Decode(&in); err != nil {
 		return nil, fmt.Errorf("invalid readout JSON: %w", err)
+	}
+	// Decode consumes one value. Reject a second readout or trailing junk.
+	var extra json.RawMessage
+	if err := dec.Decode(&extra); err != io.EOF {
+		return nil, fmt.Errorf("invalid readout JSON: expected exactly one document")
 	}
 	in.ApplyDefaults()
 	if problems := in.Validate(); len(problems) > 0 {

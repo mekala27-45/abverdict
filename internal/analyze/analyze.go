@@ -111,7 +111,6 @@ func Analyze(in *experiment.Input) *Result {
 		NControl: in.Control.Size(in.Kind), NTreatment: in.Treatment.Size(in.Kind),
 		Looks: in.Looks,
 	}
-	var stat float64
 	if in.Kind == experiment.Proportion {
 		pr := stats.TwoProportions(in.Control.Conversions, in.Control.Visitors,
 			in.Treatment.Conversions, in.Treatment.Visitors, in.Alpha)
@@ -120,7 +119,6 @@ func Analyze(in *experiment.Input) *Result {
 		r.RelLift, r.RelLo, r.RelHi = pr.RelLift, pr.RelLo, pr.RelHi
 		r.Stat, r.PValue = pr.Z, pr.PValue
 		r.EffectSize, r.EffectName = pr.CohensH, "Cohen h"
-		stat = pr.Z
 		r.PowerAtObserved = stats.PowerProportions(pr.P1, pr.P2, r.NControl, r.NTreatment, in.Alpha)
 		r.DetectableLift = stats.MDEProportions(pr.P1, r.NControl, r.NTreatment, in.Alpha, in.TargetPower)
 		if in.MDERelative > 0 && pr.P1 > 0 {
@@ -147,7 +145,6 @@ func Analyze(in *experiment.Input) *Result {
 		}
 		r.Stat, r.PValue = mr.T, mr.PValue
 		r.EffectSize, r.EffectName = mr.HedgesG, "Hedges g"
-		stat = mr.T
 		sd := math.Sqrt(((float64(r.NControl)-1)*in.Control.Variance +
 			(float64(r.NTreatment)-1)*in.Treatment.Variance) / float64(r.NControl+r.NTreatment-2))
 		r.PowerAtObserved = stats.PowerMeans(mr.Diff, sd, r.NControl, r.NTreatment, in.Alpha)
@@ -185,7 +182,9 @@ func Analyze(in *experiment.Input) *Result {
 	r.SpentAlpha = stats.OBFSpending(in.Alpha, r.InfoFraction)
 	r.BoundaryZ = stats.OBFBoundary(in.Alpha, r.InfoFraction)
 	naiveSignificant := r.PValue < in.Alpha
-	sequentialSignificant := math.Abs(stat) >= r.BoundaryZ
+	// A Welch t statistic is not a normal z score. Compare two-sided
+	// probabilities so both metric families use their own sampling law.
+	sequentialSignificant := naiveSignificant && r.PValue < r.SpentAlpha
 	r.PeekingBlocked = naiveSignificant && !sequentialSignificant && r.InfoFraction < 1
 
 	// Sample ratio mismatch.
@@ -195,7 +194,7 @@ func Analyze(in *experiment.Input) *Result {
 
 	r.analyzeSegments(in)
 	r.analyzeSecondary(in)
-	r.decide(in, naiveSignificant, sequentialSignificant)
+	r.decide(in, sequentialSignificant)
 	r.plainLanguage(in)
 	return r
 }
@@ -289,7 +288,7 @@ func (r *Result) analyzeSecondary(in *experiment.Input) {
 	}
 }
 
-func (r *Result) decide(in *experiment.Input, naiveSignificant, sequentialSignificant bool) {
+func (r *Result) decide(in *experiment.Input, sequentialSignificant bool) {
 	mde := in.MDERelative
 	switch {
 	case r.SRMFail:
@@ -300,8 +299,8 @@ func (r *Result) decide(in *experiment.Input, naiveSignificant, sequentialSignif
 	case r.PeekingBlocked:
 		r.Verdict = Inconclusive
 		r.Reasons = append(r.Reasons, fmt.Sprintf(
-			"naive p %.3g crosses alpha %.3g, but at information fraction %.2f the O'Brien-Fleming boundary is z %.2f and the observed statistic is %.2f; stopping now would spend alpha that was not budgeted",
-			r.PValue, in.Alpha, r.InfoFraction, r.BoundaryZ, math.Abs(r.Stat)))
+			"two-sided p %.3g is below nominal alpha %.3g but does not clear the interim cutoff %.3g at information fraction %.2f",
+			r.PValue, in.Alpha, r.SpentAlpha, r.InfoFraction))
 	case sequentialSignificant && r.Diff > 0:
 		// Significant win. Practical size decides ship versus too small.
 		if mde > 0 && !math.IsNaN(r.RelHi) && r.RelHi < mde {
@@ -399,8 +398,8 @@ func (r *Result) plainLanguage(in *experiment.Input) {
 	}
 	if r.InfoFraction < 1 {
 		r.Plain = append(r.Plain, fmt.Sprintf(
-			"This readout is at information fraction %.2f after %d look(s). The sequential boundary is z %.2f, and %.4f of alpha has been spent so far.",
-			r.InfoFraction, r.Looks, r.BoundaryZ, r.SpentAlpha))
+			"This readout is at information fraction %.2f after %d look(s). The two-sided cutoff is %.3g (equivalent normal z %.2f).",
+			r.InfoFraction, r.Looks, r.SpentAlpha, r.BoundaryZ))
 	} else if r.Looks > 1 && in.PlannedN == 0 {
 		r.Plain = append(r.Plain, fmt.Sprintf(
 			"Results were checked %d times with no planned size recorded, so no sequential correction could be applied. Treat a borderline p value with suspicion.",

@@ -130,3 +130,16 @@ func TestCorrections(t *testing.T) {
 		}
 	}
 }
+
+func TestSmallTailProbabilitiesStayPositive(t *testing.T) {
+	if p := TwoSidedP(10); !(p > 1.52e-23 && p < 1.53e-23) {
+		t.Fatalf("two-sided normal tail: %g", p)
+	}
+	if p := OBFSpending(0.05, 0.04); !(p > 0 && p < 1e-20) {
+		t.Fatalf("early cutoff: %g", p)
+	}
+	r := Welch(0, 1, 100, 2, 1, 100, 0.05)
+	if !(r.PValue > 0 && r.PValue < 1e-20) {
+		t.Fatalf("Welch tail: %g", r.PValue)
+	}
+}

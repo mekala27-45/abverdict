@@ -57,3 +57,39 @@ func TestPlainLanguageMentionsVerdict(t *testing.T) {
 		t.Error("plain language must not contain em dashes")
 	}
 }
+
+func TestWelchUsesItsOwnTailAtEachLook(t *testing.T) {
+	// Three observations per arm with variance 1.5 give SE 1 and df 4.
+	// At the halfway look the normal boundary is about 2.77, but a
+	// Welch statistic of 3 has p around 0.04, above the interim cutoff.
+	for _, tc := range []struct {
+		name    string
+		change  float64
+		planned int64
+		want    Verdict
+		blocked bool
+	}{
+		{"small gain", 2, 3, Inconclusive, false},
+		{"small loss", -2, 3, Inconclusive, false},
+		{"early gain", 3, 6, Inconclusive, true},
+		{"early loss", -3, 6, Inconclusive, true},
+		{"final gain", 3, 3, Ship, false},
+		{"final loss", -3, 3, NoShip, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := &experiment.Input{
+				Name: tc.name, Kind: experiment.Continuous, PlannedN: tc.planned,
+				Control:   experiment.Group{Mean: 10, Variance: 1.5, N: 3},
+				Treatment: experiment.Group{Mean: 10 + tc.change, Variance: 1.5, N: 3},
+			}
+			in.ApplyDefaults()
+			r := Analyze(in)
+			if r.Verdict != tc.want || r.PeekingBlocked != tc.blocked {
+				t.Fatalf("p=%g cutoff=%g verdict=%s blocked=%v", r.PValue, r.SpentAlpha, r.Verdict, r.PeekingBlocked)
+			}
+			if tc.change == 2 && !(r.PValue > 0.116 && r.PValue < 0.117) {
+				t.Fatalf("Welch two-sided p=%g", r.PValue)
+			}
+		})
+	}
+}

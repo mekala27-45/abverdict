@@ -37,9 +37,14 @@ size. The Lan and DeMets O'Brien-Fleming type spending function spends
 alpha slowly early: at information fraction 0.25 only about 0.000089 of
 a 0.05 alpha is spent, and the boundary is z 3.92. At fraction 0.5 the
 boundary is z 2.77, at 0.75 it is z 2.26, and at the planned end it is
-the familiar 1.96. Checking a dashboard daily and stopping at the first
-p below 0.05 spends alpha many times over; the boundary is what honest
-early stopping costs.
+the familiar 1.96. These are normal equivalents. Compare the two-sided
+p-value for the primary test with the current cutoff. With four degrees
+of freedom, a Welch t statistic of 2 gives p around 0.116, so it does
+not clear a 0.05 final cutoff.
+
+The interim rule uses the cumulative spending function at the reported
+fraction. It does not calibrate joint crossing probabilities for an
+entire schedule of repeated looks.
 
 ## Segments and Simpson check
 
