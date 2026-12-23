@@ -3,7 +3,6 @@
 package report
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -140,46 +139,46 @@ func HTML(r *analyze.Result) string {
 	return b.String()
 }
 
-// JSON renders the result object. NaN values become null through a
-// sanitizing pass so the output is always valid JSON.
-func JSON(r *analyze.Result) (string, error) {
-	raw, err := json.Marshal(r)
-	if err != nil {
-		// Marshal fails on NaN. Round trip through a generic map with a
-		// replacer is overkill; sanitize the known NaN bearing fields on a
-		// copy instead.
-		cp := *r
-		cp.RelLift = nullNaN(cp.RelLift)
-		cp.RelLo = nullNaN(cp.RelLo)
-		cp.RelHi = nullNaN(cp.RelHi)
-		cp.DetectableLift = nullNaN(cp.DetectableLift)
-		segs := make([]analyze.SegmentResult, len(r.Segments))
-		copy(segs, r.Segments)
-		for i := range segs {
-			segs[i].RelLift = nullNaN(segs[i].RelLift)
-		}
-		cp.Segments = segs
-		secs := make([]analyze.SecondaryResult, len(r.Secondary))
-		copy(secs, r.Secondary)
-		for i := range secs {
-			secs[i].RelLift = nullNaN(secs[i].RelLift)
-		}
-		cp.Secondary = secs
-		raw, err = json.Marshal(&cp)
-		if err != nil {
-			return "", err
-		}
+// Optional measurements are null when undefined. A measured zero stays
+// numeric. Shadow only those JSON fields, leaving the analysis untouched.
+func nullable(x float64) *float64 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return nil
 	}
-	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, raw, "", "  "); err != nil {
-		return "", err
-	}
-	return pretty.String() + "\n", nil
+	return &x
 }
 
-func nullNaN(x float64) float64 {
-	if math.IsNaN(x) || math.IsInf(x, 0) {
-		return 0
+// JSON renders the result and preserves undefined primary and subgroup lifts.
+func JSON(r *analyze.Result) (string, error) {
+	type segment struct {
+		analyze.SegmentResult
+		Lift *float64 `json:"relative_lift"`
 	}
-	return x
+	type secondary struct {
+		analyze.SecondaryResult
+		Lift *float64 `json:"relative_lift"`
+	}
+	out := struct {
+		*analyze.Result
+		Lift       *float64    `json:"relative_lift"`
+		Lower      *float64    `json:"relative_lift_ci_low"`
+		Upper      *float64    `json:"relative_lift_ci_high"`
+		Detectable *float64    `json:"detectable_relative_lift"`
+		Segments   []segment   `json:"segments,omitempty"`
+		Secondary  []secondary `json:"secondary,omitempty"`
+	}{
+		Result: r, Lift: nullable(r.RelLift), Lower: nullable(r.RelLo),
+		Upper: nullable(r.RelHi), Detectable: nullable(r.DetectableLift),
+	}
+	for _, s := range r.Segments {
+		out.Segments = append(out.Segments, segment{s, nullable(s.RelLift)})
+	}
+	for _, s := range r.Secondary {
+		out.Secondary = append(out.Secondary, secondary{s, nullable(s.RelLift)})
+	}
+	raw, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	return string(raw) + "\n", nil
 }

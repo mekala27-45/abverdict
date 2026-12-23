@@ -301,6 +301,9 @@ func (r *Result) decide(in *experiment.Input, sequentialSignificant bool) {
 		r.Reasons = append(r.Reasons, fmt.Sprintf(
 			"two-sided p %.3g is below nominal alpha %.3g but does not clear the interim cutoff %.3g at information fraction %.2f",
 			r.PValue, in.Alpha, r.SpentAlpha, r.InfoFraction))
+	case sequentialSignificant && r.Diff > 0 && mde > 0 && (math.IsNaN(r.RelLift) || math.IsInf(r.RelLift, 0)):
+		r.Verdict = Inconclusive
+		r.Reasons = append(r.Reasons, "relative lift is undefined, so the requested relative threshold cannot be checked")
 	case sequentialSignificant && r.Diff > 0:
 		// Significant win. Practical size decides ship versus too small.
 		if mde > 0 && !math.IsNaN(r.RelHi) && r.RelHi < mde {
